@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-funkbus4
+
+- Switching off "Import gateway scenes" now also removes the per-scene devices,
+  not only the scene entities.
+
 ## 0.2.0-funkbus3
 
 - New option "Import gateway scenes" (default on). When switched off, no scene

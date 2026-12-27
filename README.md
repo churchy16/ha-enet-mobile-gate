@@ -83,7 +83,7 @@ automations.
 Under **Settings → Devices & services → eNet Mobile Gate → Configure**:
 
 - **Import gateway scenes** (default: on). Switch off to skip the gateway scenes;
-  scene entities created earlier are removed.
+  scene entities and devices created earlier are removed.
 - **Push-button blind channels** and **Long press duration**, see below.
 
 Changing an option reloads the integration.

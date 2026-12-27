@@ -20,7 +20,9 @@ def entry(options):
         config_entry=SimpleNamespace(unique_id="test", data={}, options=options),
         project=PROJECT,
     )
-    return SimpleNamespace(entry_id="e1", options=options, runtime_data=coordinator)
+    return SimpleNamespace(
+        entry_id="e1", unique_id="test", options=options, runtime_data=coordinator
+    )
 
 
 async def test_scenes_imported_by_default():
@@ -29,19 +31,36 @@ async def test_scenes_imported_by_default():
     assert [e.number for e in added] == [0, 41]
 
 
-async def test_scenes_disabled_removes_existing():
-    registry = Mock()
+async def test_scenes_disabled_removes_entities_and_devices():
+    entities = Mock()
     existing = [
         SimpleNamespace(domain="scene", entity_id="scene.szene_1"),
         SimpleNamespace(domain="cover", entity_id="cover.schlazi"),
     ]
+    devices = Mock()
+    scene_devices = {
+        "test_0": SimpleNamespace(id="dev0"),
+        "test_41": SimpleNamespace(id="dev41"),
+    }
+    devices.async_get_device.side_effect = lambda identifiers: scene_devices.get(
+        next(iter(identifiers))[1]
+    )
+    # dev41 still has another entity attached and must be kept.
+    remaining = {"dev0": [], "dev41": [SimpleNamespace(entity_id="sensor.other")]}
     added = []
     with (
-        patch.object(scene.er, "async_get", return_value=registry),
+        patch.object(scene.er, "async_get", return_value=entities),
         patch.object(scene.er, "async_entries_for_config_entry", return_value=existing),
+        patch.object(
+            scene.er,
+            "async_entries_for_device",
+            side_effect=lambda reg, device_id, include_disabled_entities: remaining[device_id],
+        ),
+        patch.object(scene.dr, "async_get", return_value=devices),
     ):
         await scene.async_setup_entry(
             Mock(), entry({"import_scenes": False}), lambda ents: added.extend(ents)
         )
     assert added == []
-    registry.async_remove.assert_called_once_with("scene.szene_1")
+    entities.async_remove.assert_called_once_with("scene.szene_1")
+    devices.async_update_device.assert_called_once_with("dev0", remove_config_entry_id="e1")
