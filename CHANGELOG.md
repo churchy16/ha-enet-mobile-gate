@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-funkbus1
+
+- New option to mark blind channels as push-button actuators (e.g. Gira Funkbus
+  behind the radio bus converter). Such covers open/close by long press, stop by
+  short press, get step up/down buttons and are not polled for a state.
+- Configurable long press duration (default 2 s).
+
 ## 0.1.3-fix1
 
 - Sign in only to channels the gateway reports as occupied

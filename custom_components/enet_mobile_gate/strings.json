@@ -28,5 +28,30 @@
       "already_configured": "Gateway already configured.",
       "reconfigure_successful": "Configuration updated."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Push-button actuators",
+        "description": "Select blind channels that are controlled like push buttons, e.g. Gira Funkbus actuators connected through the radio bus converter. They are driven by long/short presses, get step up/down buttons and are not polled for a state.",
+        "data": {
+          "pushbutton_channels": "Push-button blind channels",
+          "release_delay": "Long press duration"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "The integration must be loaded to change these options."
+    }
+  },
+  "entity": {
+    "button": {
+      "step_up": {
+        "name": "Step up"
+      },
+      "step_down": {
+        "name": "Step down"
+      }
+    }
   }
 }

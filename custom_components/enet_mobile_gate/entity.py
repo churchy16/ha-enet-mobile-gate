@@ -5,7 +5,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .client import GatewayError
-from .const import DOMAIN
+from .const import DOMAIN, pushbutton_channels
 
 
 class GatewayEntity(CoordinatorEntity):
@@ -27,7 +27,13 @@ class GatewayEntity(CoordinatorEntity):
         )
 
     @property
+    def is_pushbutton(self):
+        return self.number in pushbutton_channels(self.coordinator.config_entry)
+
+    @property
     def available(self):
+        if self.is_pushbutton:
+            return True  # no state feedback; commands report their own errors
         return super().available and (
             self.item.get("TYPE", "").upper() == "SCENE"
             or self.number in (self.coordinator.data or {})
@@ -36,6 +42,12 @@ class GatewayEntity(CoordinatorEntity):
     @property
     def state_data(self):
         return (self.coordinator.data or {}).get(self.number, {})
+
+    async def pushbutton_call(self, method, *args):
+        try:
+            await getattr(self.coordinator.pushbutton, method)(self.number, *args)
+        except GatewayError as err:
+            raise HomeAssistantError(str(err)) from err
 
     async def send(self, state, value=None):
         try:

@@ -78,6 +78,27 @@ There are no integration-specific actions, triggers or conditions. Use the
 standard Home Assistant switch, light, cover and scene actions and state-based
 automations.
 
+## Push-button actuators (Gira Funkbus)
+
+Blind actuators of the older Gira Funkbus, connected to the Mobile Gate through
+the radio bus converter, do not know their position and never report a state.
+They are controlled like push buttons. The project list does not reveal which
+technology a channel uses, so mark these channels yourself:
+
+1. Open **Settings → Devices & services → eNet Mobile Gate → Configure**.
+2. Select the blind channels under **Push-button blind channels**.
+3. Optionally adjust **Long press duration** (default 2 s).
+
+For these channels the integration
+
+- opens/closes with a long press (`STATE` ON/OFF with `LONG_CLICK` ON, released
+  with `LONG_CLICK` OFF after the configured duration), as the eNet app does,
+- stops with a short press in the last direction,
+- adds **Step up** / **Step down** buttons (short press),
+- does not poll a state; the cover uses an assumed state without position.
+
+Changing the selection reloads the integration.
+
 ## Disable individual devices
 
 Each channel has its own device, connected to the Mobile Gate gateway device.

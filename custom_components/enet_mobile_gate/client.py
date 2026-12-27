@@ -160,12 +160,31 @@ class GatewayClient:
                 raise ValueError("Level must be between 0 and 100")
             data["VALUE"] = value
         result = await self._exchange("ITEM_VALUE_SET", "ITEM_VALUE_RES", VALUES=[data])
-        try:
-            acknowledged = any(int(v.get("NUMBER", -1)) == number for v in result.get("VALUES", []))
-        except (AttributeError, TypeError, ValueError) as err:
-            raise GatewayError("Invalid command acknowledgement") from err
-        if not acknowledged:
-            raise GatewayError("Command acknowledgement missing channel")
+        _check_ack(result, number)
+
+    async def press(self, number: int, on: bool, long_click: str | None = None) -> None:
+        """Send a push-button command like the eNet app does.
+
+        Without long_click this is a short press; with "ON"/"OFF" it is the
+        start/end of a long press.
+        """
+        if long_click not in {None, "ON", "OFF"}:
+            raise ValueError("Unsupported long click")
+        data: dict[str, Any] = {"STATE": "ON" if on else "OFF"}
+        if long_click is not None:
+            data["LONG_CLICK"] = long_click
+        data["NUMBER"] = number
+        result = await self._exchange("ITEM_VALUE_SET", "ITEM_VALUE_RES", VALUES=[data])
+        _check_ack(result, number)
+
+
+def _check_ack(result: dict, number: int) -> None:
+    try:
+        acknowledged = any(int(v.get("NUMBER", -1)) == number for v in result.get("VALUES", []))
+    except (AttributeError, TypeError, ValueError) as err:
+        raise GatewayError("Invalid command acknowledgement") from err
+    if not acknowledged:
+        raise GatewayError("Command acknowledgement missing channel")
 
 
 def active_items(project: dict, used: set[int] | None = None) -> list[dict]:

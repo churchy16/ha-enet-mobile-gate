@@ -3,13 +3,34 @@
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.core import callback
+from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 
 from .client import PORT, GatewayClient, GatewayError
-from .const import DOMAIN
+from .const import (
+    CONF_PUSHBUTTON_CHANNELS,
+    CONF_RELEASE_DELAY,
+    DOMAIN,
+    pushbutton_channels,
+    release_delay,
+)
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return OptionsFlow()
 
     async def async_step_user(self, user_input=None):
         errors = {}
@@ -94,6 +115,53 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         "invert_cover_position",
                         default=defaults.get("invert_cover_position", True),
                     ): bool,
+                }
+            ),
+        )
+
+
+class OptionsFlow(config_entries.OptionsFlow):
+    """Mark blind channels as push-button actuators (e.g. Gira Funkbus)."""
+
+    async def async_step_init(self, user_input=None):
+        coordinator = getattr(self.config_entry, "runtime_data", None)
+        if coordinator is None:
+            return self.async_abort(reason="not_loaded")
+        if user_input is not None:
+            return self.async_create_entry(
+                data={
+                    CONF_PUSHBUTTON_CHANNELS: sorted(
+                        int(n) for n in user_input.get(CONF_PUSHBUTTON_CHANNELS, [])
+                    ),
+                    CONF_RELEASE_DELAY: float(user_input[CONF_RELEASE_DELAY]),
+                }
+            )
+        blinds = [i for i in coordinator.items if i["TYPE"].upper() == "JALOUSIE"]
+        options = [
+            SelectOptionDict(value=str(i["NUMBER"]), label=f"{i['NUMBER']} – {i['NAME']}")
+            for i in blinds
+        ]
+        current = [str(n) for n in sorted(pushbutton_channels(self.config_entry))]
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(CONF_PUSHBUTTON_CHANNELS, default=current): SelectSelector(
+                        SelectSelectorConfig(
+                            options=options, multiple=True, mode=SelectSelectorMode.LIST
+                        )
+                    ),
+                    vol.Required(
+                        CONF_RELEASE_DELAY, default=release_delay(self.config_entry)
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=0,
+                            max=10,
+                            step=0.1,
+                            unit_of_measurement="s",
+                            mode=NumberSelectorMode.BOX,
+                        )
+                    ),
                 }
             ),
         )

@@ -28,5 +28,30 @@
       "already_configured": "Gateway bereits eingerichtet.",
       "reconfigure_successful": "Konfiguration aktualisiert."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Taster-Aktoren",
+        "description": "Wähle die Rollladenkanäle, die wie Taster angesteuert werden, z. B. Gira-Funkbus-Aktoren am Funkbus-Umsetzer. Sie werden per langem/kurzem Tastendruck gesteuert, erhalten Tasten für kurz hoch/runter und werden nicht nach ihrem Status abgefragt.",
+        "data": {
+          "pushbutton_channels": "Rollladenkanäle mit Tastersteuerung",
+          "release_delay": "Dauer des langen Tastendrucks"
+        }
+      }
+    },
+    "abort": {
+      "not_loaded": "Die Integration muss geladen sein, um diese Optionen zu ändern."
+    }
+  },
+  "entity": {
+    "button": {
+      "step_up": {
+        "name": "Kurz hoch"
+      },
+      "step_down": {
+        "name": "Kurz runter"
+      }
+    }
   }
 }

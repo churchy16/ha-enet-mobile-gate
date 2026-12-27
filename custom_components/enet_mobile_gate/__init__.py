@@ -9,11 +9,12 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import GatewayClient, GatewayError, active_items
-from .const import DOMAIN
+from .const import DOMAIN, pushbutton_channels, release_delay
+from .pushbutton import PushButtonController
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SWITCH, Platform.LIGHT, Platform.COVER, Platform.SCENE]
+PLATFORMS = [Platform.SWITCH, Platform.LIGHT, Platform.COVER, Platform.SCENE, Platform.BUTTON]
 
 
 class GatewayCoordinator(DataUpdateCoordinator):
@@ -32,9 +33,12 @@ class GatewayCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self):
         registry = er.async_get(self.hass)
         platforms = {"BINAER": "switch", "DIMMER": "light", "JALOUSIE": "cover"}
+        pushbuttons = pushbutton_channels(self.config_entry)
         channels = []
         for item in self.items:
             number = int(item["NUMBER"])
+            if number in pushbuttons:
+                continue  # push-button actuators never report a state
             entity_id = registry.async_get_entity_id(
                 platforms[item["TYPE"].upper()],
                 DOMAIN,
@@ -72,6 +76,9 @@ async def async_setup_entry(hass, entry):
         if skipped:
             _LOGGER.info("Ignoring channels not occupied on the gateway: %s", skipped)
     coordinator = GatewayCoordinator(hass, entry, client, project, used)
+    coordinator.pushbutton = PushButtonController(client, release_delay(entry))
+    entry.async_on_unload(coordinator.pushbutton.cancel_all)
+    entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await coordinator.async_config_entry_first_refresh()
     gateway_device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
@@ -85,6 +92,10 @@ async def async_setup_entry(hass, entry):
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _async_options_updated(hass, entry):
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass, entry):
