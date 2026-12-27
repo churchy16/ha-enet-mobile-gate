@@ -42,8 +42,8 @@ async def test_scenes_disabled_removes_entities_and_devices():
         "test_0": SimpleNamespace(id="dev0"),
         "test_41": SimpleNamespace(id="dev41"),
     }
-    devices.async_get_device.side_effect = lambda identifiers: scene_devices.get(
-        next(iter(identifiers))[1]
+    devices.async_get_device_by_identifier.side_effect = lambda identifier, config_entry_id: (
+        scene_devices.get(identifier[1]) if config_entry_id == "e1" else None
     )
     # dev41 still has another entity attached and must be kept.
     remaining = {"dev0": [], "dev41": [SimpleNamespace(entity_id="sensor.other")]}
@@ -63,4 +63,5 @@ async def test_scenes_disabled_removes_entities_and_devices():
         )
     assert added == []
     entities.async_remove.assert_called_once_with("scene.szene_1")
-    devices.async_update_device.assert_called_once_with("dev0", remove_config_entry_id="e1")
+    devices.async_remove_device.assert_called_once_with("dev0")
+    devices.async_get_device.assert_not_called()  # deprecated in HA 2026.11

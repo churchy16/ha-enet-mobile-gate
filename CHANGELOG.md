@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-funkbus5
+
+- Use the device registry API of Home Assistant 2026.11
+  (`async_get_device_by_identifier`, `async_remove_device`) when removing scene
+  devices; the previous calls are deprecated and stop working in 2027.8.
+
 ## 0.2.0-funkbus4
 
 - Switching off "Import gateway scenes" now also removes the per-scene devices,

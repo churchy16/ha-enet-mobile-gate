@@ -31,14 +31,14 @@ def _remove_scenes(hass, entry, items):
             entities.async_remove(registered.entity_id)
     devices = dr.async_get(hass)
     for item in items:
-        device = devices.async_get_device(
-            identifiers={(DOMAIN, f"{entry.unique_id}_{int(item['NUMBER'])}")}
+        device = devices.async_get_device_by_identifier(
+            (DOMAIN, f"{entry.unique_id}_{int(item['NUMBER'])}"), entry.entry_id
         )
         # Keep the device if anything else still belongs to it.
         if device is not None and not er.async_entries_for_device(
             entities, device.id, include_disabled_entities=True
         ):
-            devices.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
+            devices.async_remove_device(device.id)
 
 
 class GatewayScene(GatewayEntity, Scene):
