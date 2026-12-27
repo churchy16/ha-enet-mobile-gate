@@ -1,7 +1,8 @@
 """eNet blinds, mapped from closed percentage to HA open percentage.
 
 Channels marked as push-button actuators (e.g. Gira Funkbus) are driven by long
-and short presses instead of positions and have no state feedback.
+and short presses instead of positions and have no state feedback. Their
+open/closed state is assumed from the last command and restored after a restart.
 """
 
 from homeassistant.components.cover import (
@@ -10,6 +11,8 @@ from homeassistant.components.cover import (
     CoverEntity,
     CoverEntityFeature,
 )
+from homeassistant.const import STATE_CLOSED, STATE_OPEN
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from .client import level
 from .entity import GatewayEntity
@@ -20,8 +23,18 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(GatewayCover(c, i) for i in c.items if i["TYPE"].upper() == "JALOUSIE")
 
 
-class GatewayCover(GatewayEntity, CoverEntity):
+class GatewayCover(GatewayEntity, RestoreEntity, CoverEntity):
     _attr_device_class = CoverDeviceClass.SHUTTER
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        if not self.is_pushbutton:
+            return
+        controller = self.coordinator.pushbutton
+        last = await self.async_get_last_state()
+        if last is not None and last.state in {STATE_OPEN, STATE_CLOSED}:
+            controller.restore(self.number, last.state == STATE_CLOSED)
+        self.async_on_remove(controller.add_listener(self.number, self.async_write_ha_state))
 
     @property
     def supported_features(self):
@@ -48,6 +61,8 @@ class GatewayCover(GatewayEntity, CoverEntity):
 
     @property
     def is_closed(self):
+        if self.is_pushbutton:
+            return self.coordinator.pushbutton.is_closed(self.number)
         pos = self.current_cover_position
         return pos == 0 if pos is not None else None
 

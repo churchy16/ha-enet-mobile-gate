@@ -16,9 +16,11 @@ from homeassistant.helpers.selector import (
 
 from .client import PORT, GatewayClient, GatewayError
 from .const import (
+    CONF_IMPORT_SCENES,
     CONF_PUSHBUTTON_CHANNELS,
     CONF_RELEASE_DELAY,
     DOMAIN,
+    import_scenes,
     pushbutton_channels,
     release_delay,
 )
@@ -121,7 +123,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class OptionsFlow(config_entries.OptionsFlow):
-    """Mark blind channels as push-button actuators (e.g. Gira Funkbus)."""
+    """Integration options: scenes and push-button actuators (e.g. Gira Funkbus)."""
 
     async def async_step_init(self, user_input=None):
         coordinator = getattr(self.config_entry, "runtime_data", None)
@@ -134,6 +136,7 @@ class OptionsFlow(config_entries.OptionsFlow):
                         int(n) for n in user_input.get(CONF_PUSHBUTTON_CHANNELS, [])
                     ),
                     CONF_RELEASE_DELAY: float(user_input[CONF_RELEASE_DELAY]),
+                    CONF_IMPORT_SCENES: bool(user_input.get(CONF_IMPORT_SCENES, True)),
                 }
             )
         blinds = [i for i in coordinator.items if i["TYPE"].upper() == "JALOUSIE"]
@@ -146,6 +149,9 @@ class OptionsFlow(config_entries.OptionsFlow):
             step_id="init",
             data_schema=vol.Schema(
                 {
+                    vol.Required(
+                        CONF_IMPORT_SCENES, default=import_scenes(self.config_entry)
+                    ): bool,
                     vol.Optional(CONF_PUSHBUTTON_CHANNELS, default=current): SelectSelector(
                         SelectSelectorConfig(
                             options=options, multiple=True, mode=SelectSelectorMode.LIST

@@ -78,6 +78,16 @@ There are no integration-specific actions, triggers or conditions. Use the
 standard Home Assistant switch, light, cover and scene actions and state-based
 automations.
 
+## Options
+
+Under **Settings → Devices & services → eNet Mobile Gate → Configure**:
+
+- **Import gateway scenes** (default: on). Switch off to skip the gateway scenes;
+  scene entities created earlier are removed.
+- **Push-button blind channels** and **Long press duration**, see below.
+
+Changing an option reloads the integration.
+
 ## Push-button actuators (Gira Funkbus)
 
 Blind actuators of the older Gira Funkbus, connected to the Mobile Gate through
@@ -95,7 +105,10 @@ For these channels the integration
   with `LONG_CLICK` OFF after the configured duration), as the eNet app does,
 - stops with a short press in the last direction,
 - adds **Step up** / **Step down** buttons (short press),
-- does not poll a state; the cover uses an assumed state without position.
+- does not poll a state. Like an MQTT cover with `optimistic: true`, the cover
+  assumes "open"/"closed" from the last command (open/close sets the end position,
+  step up sets "open", stop keeps the last state) and restores it after a restart.
+  There is no position.
 
 Changing the selection reloads the integration.
 

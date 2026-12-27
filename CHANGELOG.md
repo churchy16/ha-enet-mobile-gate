@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0-funkbus3
+
+- New option "Import gateway scenes" (default on). When switched off, no scene
+  entities are created and existing ones are removed.
+
+## 0.2.0-funkbus2
+
+- Push-button covers keep an assumed open/closed state from the last command
+  (like MQTT `optimistic: true`) and restore it after a restart.
+
 ## 0.2.0-funkbus1
 
 - New option to mark blind channels as push-button actuators (e.g. Gira Funkbus

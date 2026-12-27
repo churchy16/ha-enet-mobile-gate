@@ -32,9 +32,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "Push-button actuators",
-        "description": "Select blind channels that are controlled like push buttons, e.g. Gira Funkbus actuators connected through the radio bus converter. They are driven by long/short presses, get step up/down buttons and are not polled for a state.",
+        "title": "Options",
+        "description": "Choose whether the gateway scenes are created in Home Assistant. Below, select blind channels that are controlled like push buttons, e.g. Gira Funkbus actuators connected through the radio bus converter. They are driven by long/short presses, get step up/down buttons and are not polled for a state.",
         "data": {
+          "import_scenes": "Import gateway scenes",
           "pushbutton_channels": "Push-button blind channels",
           "release_delay": "Long press duration"
         }

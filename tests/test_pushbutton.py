@@ -110,7 +110,6 @@ async def test_pushbutton_cover():
     assert cover.available  # no state feedback needed
     assert cover.assumed_state
     assert cover.current_cover_position is None
-    assert cover.is_closed is None
     assert cover.supported_features == (
         CoverEntityFeature.OPEN | CoverEntityFeature.CLOSE | CoverEntityFeature.STOP
     )
@@ -179,6 +178,53 @@ async def test_options_flow(tmp_path):
         schema = form["data_schema"].schema
         selector = next(v for k, v in schema.items() if k == "pushbutton_channels")
         assert [o["value"] for o in selector.config["options"]] == ["16", "18"]
-        result = await flow.async_step_init({"pushbutton_channels": ["18"], "release_delay": 1.5})
+        assert next(k for k in schema if k == "import_scenes").default() is True
+        result = await flow.async_step_init(
+            {"import_scenes": False, "pushbutton_channels": ["18"], "release_delay": 1.5}
+        )
     assert result["type"] == "create_entry"
-    assert result["data"] == {"pushbutton_channels": [18], "release_delay": 1.5}
+    assert result["data"] == {
+        "pushbutton_channels": [18],
+        "release_delay": 1.5,
+        "import_scenes": False,
+    }
+
+
+@pytest.mark.asyncio
+async def test_assumed_state_like_mqtt_optimistic():
+    client = SimpleNamespace(press=AsyncMock())
+    controller = PushButtonController(client, 5)
+    changes = []
+    controller.add_listener(18, lambda: changes.append(controller.is_closed(18)))
+    assert controller.is_closed(18) is None
+    await controller.long_press(18, False)  # close
+    assert controller.is_closed(18) is True
+    await controller.stop(18)  # stop keeps the last assumption
+    assert controller.is_closed(18) is True
+    await controller.short_press(18, False)  # step down from closed stays closed
+    assert controller.is_closed(18) is True
+    await controller.short_press(18, True)  # step up: partly open
+    assert controller.is_closed(18) is False
+    await controller.long_press(18, True)  # open: already "open", no extra update
+    assert changes == [True, False]
+    controller.cancel_all()
+
+
+@pytest.mark.asyncio
+async def test_restore_does_not_override_newer_state():
+    controller = PushButtonController(SimpleNamespace(press=AsyncMock()), 5)
+    controller.restore(18, True)
+    assert controller.is_closed(18) is True
+    await controller.long_press(18, True)
+    controller.restore(18, True)
+    assert controller.is_closed(18) is False
+    controller.cancel_all()
+
+
+def test_cover_reports_assumed_state():
+    c = coordinator({"pushbutton_channels": [18]})
+    c.pushbutton = PushButtonController(SimpleNamespace(press=AsyncMock()), 5)
+    cover = GatewayCover(c, {"NUMBER": 18, "NAME": "Kamin", "TYPE": "Jalousie"})
+    assert cover.is_closed is None
+    c.pushbutton.restore(18, True)
+    assert cover.is_closed is True
