@@ -33,11 +33,11 @@
     "step": {
       "init": {
         "title": "Options",
-        "description": "Choose whether the gateway scenes are created in Home Assistant. Below, select blind channels that are controlled like push buttons, e.g. Gira Funkbus actuators connected through the radio bus converter. They are driven by long/short presses, get step up/down buttons and are not polled for a state.",
+        "description": "Choose whether the gateway scenes are created. For each blind channel choose how it is controlled:\n- **eNet**: eNet actuator with position feedback.\n- **Short moves via separate buttons**: push-button actuator without feedback (e.g. Gira Funkbus); open/close by long press, extra buttons step up/down.\n- **Short moves via small position changes**: push-button actuator without feedback; the cover rests at 50 %. Above 75 % opens fully, 51–75 % steps up, 25–49 % steps down, below 25 % closes fully.",
         "data": {
           "import_scenes": "Import gateway scenes",
-          "pushbutton_channels": "Push-button blind channels",
-          "release_delay": "Long press duration"
+          "release_delay": "Long press duration",
+          "reset_delay": "Return to 50 % after"
         }
       }
     },
@@ -52,6 +52,15 @@
       },
       "step_down": {
         "name": "Step down"
+      }
+    }
+  },
+  "selector": {
+    "channel_mode": {
+      "options": {
+        "enet": "eNet (position feedback)",
+        "buttons": "Short moves via separate buttons",
+        "position": "Short moves via small position changes"
       }
     }
   }

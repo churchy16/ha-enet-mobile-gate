@@ -84,33 +84,26 @@ Under **Settings → Devices & services → eNet Mobile Gate → Configure**:
 
 - **Import gateway scenes** (default: on). Switch off to skip the gateway scenes;
   scene entities and devices created earlier are removed.
-- **Push-button blind channels** and **Long press duration**, see below.
+- **Control mode** for every blind channel (see below).
+- **Long press duration** (default 2 s) and **Return to 50 % after** (default 0.5 s).
 
 Changing an option reloads the integration.
 
-## Push-button actuators (Gira Funkbus)
+## Blind control modes
 
-Blind actuators of the older Gira Funkbus, connected to the Mobile Gate through
-the radio bus converter, do not know their position and never report a state.
-They are controlled like push buttons. The project list does not reveal which
-technology a channel uses, so mark these channels yourself:
+The project list does not reveal which technology a blind channel uses, so each
+blind channel can be set to one of three modes:
 
-1. Open **Settings → Devices & services → eNet Mobile Gate → Configure**.
-2. Select the blind channels under **Push-button blind channels**.
-3. Optionally adjust **Long press duration** (default 2 s).
+| Mode | For | Behavior |
+|---|---|---|
+| **eNet** (default) | eNet actuators with feedback | Position control and state polling, as before. |
+| **Short moves via separate buttons** | Push-button actuators, e.g. older Gira Funkbus actuators via the radio bus converter | Open/close by long press, stop by short press, extra **Step up** / **Step down** buttons. Assumed open/closed state (like MQTT `optimistic: true`), restored after a restart. |
+| **Short moves via small position changes** | Push-button actuators | The cover rests at 50 %. A target above 75 % opens fully, 51–75 % steps up, 25–49 % steps down, below 25 % closes fully. Afterwards the cover returns to 50 %. No extra buttons. |
 
-For these channels the integration
-
-- opens/closes with a long press (`STATE` ON/OFF with `LONG_CLICK` ON, released
-  with `LONG_CLICK` OFF after the configured duration), as the eNet app does,
-- stops with a short press in the last direction,
-- adds **Step up** / **Step down** buttons (short press),
-- does not poll a state. Like an MQTT cover with `optimistic: true`, the cover
-  assumes "open"/"closed" from the last command (open/close sets the end position,
-  step up sets "open", stop keeps the last state) and restores it after a restart.
-  There is no position.
-
-Changing the selection reloads the integration.
+Push-button actuators never report a state, so they are not polled. The commands
+match the eNet app: a long press is `STATE` ON/OFF with `LONG_CLICK` ON, released
+with `LONG_CLICK` OFF after the configured duration; a short press is `STATE`
+ON/OFF without `LONG_CLICK` (`ON` = up). Any short press stops a moving blind.
 
 ## Disable individual devices
 

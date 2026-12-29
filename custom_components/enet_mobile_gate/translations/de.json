@@ -33,11 +33,11 @@
     "step": {
       "init": {
         "title": "Optionen",
-        "description": "Lege fest, ob die Szenen des Gateways in Home Assistant angelegt werden. Darunter wählst du die Rollladenkanäle, die wie Taster angesteuert werden, z. B. Gira-Funkbus-Aktoren am Funkbus-Umsetzer. Sie werden per langem/kurzem Tastendruck gesteuert, erhalten Tasten für kurz hoch/runter und werden nicht nach ihrem Status abgefragt.",
+        "description": "Lege fest, ob die Szenen des Gateways angelegt werden. Wähle für jeden Rollladenkanal, wie er gesteuert wird:\n- **eNet**: eNet-Aktor mit Positionsrückmeldung.\n- **Kurzes Fahren über separate Taster**: Taster-Aktor ohne Rückmeldung (z. B. Gira Funkbus); Auf/Ab per langem Tastendruck, zusätzliche Tasten für kurz hoch/runter.\n- **Kurzes Fahren über leichte Änderung des Zielwerts**: Taster-Aktor ohne Rückmeldung; der Rollladen steht auf 50 %. Über 75 % öffnet ganz, 51–75 % fährt kurz hoch, 25–49 % kurz runter, unter 25 % schließt ganz.",
         "data": {
           "import_scenes": "Szenen des Gateways übernehmen",
-          "pushbutton_channels": "Rollladenkanäle mit Tastersteuerung",
-          "release_delay": "Dauer des langen Tastendrucks"
+          "release_delay": "Dauer des langen Tastendrucks",
+          "reset_delay": "Zurück auf 50 % nach"
         }
       }
     },
@@ -52,6 +52,15 @@
       },
       "step_down": {
         "name": "Kurz runter"
+      }
+    }
+  },
+  "selector": {
+    "channel_mode": {
+      "options": {
+        "enet": "eNet (mit Positionsrückmeldung)",
+        "buttons": "Kurzes Fahren über separate Taster",
+        "position": "Kurzes Fahren über leichte Änderung des Zielwerts"
       }
     }
   }

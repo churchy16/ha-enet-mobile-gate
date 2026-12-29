@@ -8,7 +8,6 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
-    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -16,13 +15,16 @@ from homeassistant.helpers.selector import (
 
 from .client import PORT, GatewayClient, GatewayError
 from .const import (
+    CHANNEL_MODES,
+    CONF_CHANNEL_MODES,
     CONF_IMPORT_SCENES,
-    CONF_PUSHBUTTON_CHANNELS,
     CONF_RELEASE_DELAY,
+    CONF_RESET_DELAY,
     DOMAIN,
+    channel_mode,
     import_scenes,
-    pushbutton_channels,
     release_delay,
+    reset_delay,
 )
 
 
@@ -122,52 +124,57 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
 
+def _channel_field(item) -> str:
+    """Form field per blind channel, readable without a translation."""
+    return f"{int(item['NUMBER'])} – {item['NAME']}"
+
+
+def _seconds(maximum):
+    return NumberSelector(
+        NumberSelectorConfig(
+            min=0, max=maximum, step=0.1, unit_of_measurement="s", mode=NumberSelectorMode.BOX
+        )
+    )
+
+
 class OptionsFlow(config_entries.OptionsFlow):
-    """Integration options: scenes and push-button actuators (e.g. Gira Funkbus)."""
+    """Integration options: scenes and the control mode of each blind channel."""
 
     async def async_step_init(self, user_input=None):
         coordinator = getattr(self.config_entry, "runtime_data", None)
         if coordinator is None:
             return self.async_abort(reason="not_loaded")
+        blinds = [i for i in coordinator.items if i["TYPE"].upper() == "JALOUSIE"]
         if user_input is not None:
             return self.async_create_entry(
                 data={
-                    CONF_PUSHBUTTON_CHANNELS: sorted(
-                        int(n) for n in user_input.get(CONF_PUSHBUTTON_CHANNELS, [])
-                    ),
-                    CONF_RELEASE_DELAY: float(user_input[CONF_RELEASE_DELAY]),
                     CONF_IMPORT_SCENES: bool(user_input.get(CONF_IMPORT_SCENES, True)),
+                    CONF_CHANNEL_MODES: {
+                        str(int(i["NUMBER"])): user_input[_channel_field(i)] for i in blinds
+                    },
+                    CONF_RELEASE_DELAY: float(user_input[CONF_RELEASE_DELAY]),
+                    CONF_RESET_DELAY: float(user_input[CONF_RESET_DELAY]),
                 }
             )
-        blinds = [i for i in coordinator.items if i["TYPE"].upper() == "JALOUSIE"]
-        options = [
-            SelectOptionDict(value=str(i["NUMBER"]), label=f"{i['NUMBER']} – {i['NAME']}")
-            for i in blinds
-        ]
-        current = [str(n) for n in sorted(pushbutton_channels(self.config_entry))]
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_IMPORT_SCENES, default=import_scenes(self.config_entry)
-                    ): bool,
-                    vol.Optional(CONF_PUSHBUTTON_CHANNELS, default=current): SelectSelector(
-                        SelectSelectorConfig(
-                            options=options, multiple=True, mode=SelectSelectorMode.LIST
-                        )
-                    ),
-                    vol.Required(
-                        CONF_RELEASE_DELAY, default=release_delay(self.config_entry)
-                    ): NumberSelector(
-                        NumberSelectorConfig(
-                            min=0,
-                            max=10,
-                            step=0.1,
-                            unit_of_measurement="s",
-                            mode=NumberSelectorMode.BOX,
-                        )
-                    ),
-                }
-            ),
+        mode_selector = SelectSelector(
+            SelectSelectorConfig(
+                options=CHANNEL_MODES,
+                mode=SelectSelectorMode.DROPDOWN,
+                translation_key="channel_mode",
+            )
         )
+        schema = {
+            vol.Required(CONF_IMPORT_SCENES, default=import_scenes(self.config_entry)): bool,
+        }
+        for item in blinds:
+            schema[
+                vol.Required(
+                    _channel_field(item),
+                    default=channel_mode(self.config_entry, int(item["NUMBER"])),
+                )
+            ] = mode_selector
+        schema[vol.Required(CONF_RELEASE_DELAY, default=release_delay(self.config_entry))] = (
+            _seconds(10)
+        )
+        schema[vol.Required(CONF_RESET_DELAY, default=reset_delay(self.config_entry))] = _seconds(5)
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(schema))

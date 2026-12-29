@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-funkbus1
+
+- Control mode per blind channel in the options: eNet, short moves via separate
+  buttons, or short moves via small position changes (cover rests at 50 %;
+  >75 % opens, 51–75 % steps up, 25–49 % steps down, <25 % closes).
+- New option "Return to 50 % after" (default 0.5 s).
+- Existing push-button channels are taken over as "separate buttons".
+
 ## 0.2.0-funkbus5
 
 - Use the device registry API of Home Assistant 2026.11

@@ -1,9 +1,9 @@
-"""Step buttons (short press up/down) for push-button blind actuators."""
+"""Step buttons (short press up/down) for blind channels in "buttons" mode."""
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.helpers import entity_registry as er
 
-from .const import pushbutton_channels
+from .const import MODE_BUTTONS, channel_mode
 from .entity import GatewayEntity
 
 STEPS = {
@@ -14,14 +14,14 @@ STEPS = {
 
 async def async_setup_entry(hass, entry, async_add_entities):
     c = entry.runtime_data
-    pushbuttons = pushbutton_channels(entry)
     entities = [
         GatewayStepButton(c, item, key)
         for item in c.items
-        if item["TYPE"].upper() == "JALOUSIE" and int(item["NUMBER"]) in pushbuttons
+        if item["TYPE"].upper() == "JALOUSIE"
+        and channel_mode(entry, int(item["NUMBER"])) == MODE_BUTTONS
         for key in STEPS
     ]
-    # Drop step buttons of channels that are no longer marked as push-button.
+    # Drop step buttons of channels that no longer use the "buttons" mode.
     wanted = {e.unique_id for e in entities}
     registry = er.async_get(hass)
     for registered in er.async_entries_for_config_entry(registry, entry.entry_id):

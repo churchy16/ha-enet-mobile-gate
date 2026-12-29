@@ -5,7 +5,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .client import GatewayError
-from .const import DOMAIN, pushbutton_channels
+from .const import DOMAIN, MODE_ENET, channel_mode
 
 
 class GatewayEntity(CoordinatorEntity):
@@ -27,8 +27,12 @@ class GatewayEntity(CoordinatorEntity):
         )
 
     @property
+    def mode(self):
+        return channel_mode(self.coordinator.config_entry, self.number)
+
+    @property
     def is_pushbutton(self):
-        return self.number in pushbutton_channels(self.coordinator.config_entry)
+        return self.mode != MODE_ENET
 
     @property
     def available(self):
