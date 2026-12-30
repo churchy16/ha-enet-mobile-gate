@@ -85,7 +85,8 @@ Under **Settings → Devices & services → eNet Mobile Gate → Configure**:
 - **Import gateway scenes** (default: on). Switch off to skip the gateway scenes;
   scene entities and devices created earlier are removed.
 - **Control mode** for every blind channel (see below).
-- **Long press duration** (default 2 s) and **Return to 50 % after** (default 0.5 s).
+- **Long press duration** (default 2 s) and **Return to 50 % after** (default 0.5 s;
+  use 2.5 s with HomeKit or a Matter bridge, see below).
 
 Changing an option reloads the integration.
 
@@ -104,6 +105,15 @@ Push-button actuators never report a state, so they are not polled. The commands
 match the eNet app: a long press is `STATE` ON/OFF with `LONG_CLICK` ON, released
 with `LONG_CLICK` OFF after the configured duration; a short press is `STATE`
 ON/OFF without `LONG_CLICK` (`ON` = up). Any short press stops a moving blind.
+
+> [!TIP]
+> **Using HomeKit or a Matter bridge?** With the mode *Short moves via small
+> position changes*, set **Return to 50 % after** to **2.5 s**. HomeKit and Matter
+> controllers (Apple Home, Alexa, Google Home) report changes in intervals and
+> briefly keep showing the target they sent. With the default 0.5 s the cover is
+> back at 50 % before they notice the change, so they keep showing the old target
+> or miss the return to 50 %. Home Assistant itself shows the state correctly with
+> any value.
 
 ## Disable individual devices
 
